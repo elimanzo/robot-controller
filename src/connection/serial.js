@@ -3,12 +3,23 @@ export async function connectSerial() {
   await port.open({ baudRate: 57600 })
 
   const encoder = new TextEncoderStream()
-  encoder.readable.pipeTo(port.writable)
+  const pipePromise = encoder.readable.pipeTo(port.writable)
+  const writer = encoder.writable.getWriter()
 
   return {
     type: 'serial',
-    writer: encoder.writable.getWriter(),
+    writer,
     async disconnect() {
+      try {
+        await writer.close()
+      } catch {
+        // ignore if already closed
+      }
+      try {
+        await pipePromise
+      } catch {
+        // pipe aborts on close, that's expected
+      }
       await port.close()
     },
   }
