@@ -9,13 +9,30 @@ const BOARDS = [
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
 const hasSerial = 'serial' in navigator
 const hasBluetooth = 'bluetooth' in navigator
+const hasAnyTransport = hasSerial || hasBluetooth
 
 export function ConnectButton({ status, onConnect, onDisconnect }) {
   const [board, setBoard] = useState('uno')
-  const [transport, setTransport] = useState('serial')
+  const [transport, setTransport] = useState(hasSerial ? 'serial' : 'bluetooth')
 
   const connected = status === 'connected'
   const busy = status === 'connecting'
+
+  if (!hasAnyTransport) {
+    return (
+      <div className="text-sm text-red-400">
+        Web Serial / Bluetooth not supported.{' '}
+        <a
+          href="https://www.google.com/chrome/"
+          target="_blank"
+          rel="noreferrer"
+          className="underline"
+        >
+          Use Chrome or Edge.
+        </a>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-wrap items-center gap-3">
