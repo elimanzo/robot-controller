@@ -4,12 +4,10 @@ const MODES = [
   { value: 'accelerometer', label: 'Tilt' },
 ]
 
-const isMobile = /mobi|android/i.test(navigator.userAgent)
-
 export function ModeSelector({ mode, onChange }) {
   return (
     <div className="flex gap-2">
-      {MODES.filter((m) => m.value !== 'accelerometer' || isMobile).map((m) => (
+      {MODES.map((m) => (
         <button
           key={m.value}
           onClick={() => onChange(m.value)}
