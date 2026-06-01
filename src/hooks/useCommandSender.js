@@ -1,18 +1,16 @@
 import { useRef, useCallback } from 'react'
 import { buildCommand } from '../connection'
 
-const SEND_INTERVAL_MS = 100 // ~10hz
+const SEND_INTERVAL_MS = 33 // ~30hz
 
 export function useCommandSender(getConnection) {
   const intervalRef = useRef(null)
-  const lastCmd = useRef(null)
 
   const sendOnce = useCallback(
     (x, y) => {
       const conn = getConnection()
       if (!conn) return
-      const cmd = buildCommand(x, y)
-      conn.write(cmd).catch(console.error)
+      conn.write(buildCommand(x, y)).catch(console.error)
     },
     [getConnection]
   )
@@ -20,14 +18,13 @@ export function useCommandSender(getConnection) {
   const startSending = useCallback(
     (getXY) => {
       if (intervalRef.current) return
-      intervalRef.current = setInterval(() => {
+      const send = () => {
         const { x, y } = getXY()
-        const cmd = buildCommand(x, y)
-        if (cmd === lastCmd.current) return
-        lastCmd.current = cmd
         const conn = getConnection()
-        if (conn) conn.write(cmd).catch(console.error)
-      }, SEND_INTERVAL_MS)
+        if (conn) conn.write(buildCommand(x, y)).catch(console.error)
+      }
+      send() // fire immediately, no 100ms wait
+      intervalRef.current = setInterval(send, SEND_INTERVAL_MS)
     },
     [getConnection]
   )
@@ -38,8 +35,6 @@ export function useCommandSender(getConnection) {
         clearInterval(intervalRef.current)
         intervalRef.current = null
       }
-      lastCmd.current = null
-      // send stop
       const conn = getConnection()
       if (conn) conn.write(buildCommand(x, y)).catch(console.error)
     },

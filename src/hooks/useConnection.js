@@ -8,7 +8,11 @@ export function useConnection() {
   const connect = useCallback(async ({ transport, board }) => {
     setStatus('connecting')
     try {
-      const conn = await createConnection({ transport, board })
+      const onDisconnect = () => {
+        connRef.current = null
+        setStatus('error')
+      }
+      const conn = await createConnection({ transport, board, onDisconnect })
       connRef.current = conn
       setStatus('connected')
     } catch (err) {

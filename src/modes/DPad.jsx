@@ -1,17 +1,12 @@
-import { useEffect, useCallback } from 'react'
+import { useEffect, useCallback, useRef } from 'react'
 import { useCommandSender } from '../hooks/useCommandSender'
 
-// [x, y] values for each direction
+// [x, y] — x = servo on pin 9, y = servo on pin 10
 const DIR = {
-  up: [90, 0],
-  down: [90, 180],
-  left: [0, 90],
-  right: [180, 90],
-  upleft: [0, 0],
-  upright: [180, 0],
-  downleft: [0, 180],
-  downright: [180, 180],
-  stop: [90, 90],
+  up: [180, 0],
+  down: [0, 180],
+  left: [0, 0],
+  right: [180, 180],
 }
 
 const KEY_MAP = {
@@ -22,22 +17,25 @@ const KEY_MAP = {
 }
 
 export function DPad({ getConnection }) {
-  const { sendOnce } = useCommandSender(getConnection)
+  const { startSending, stopSending } = useCommandSender(getConnection)
+  const xyRef = useRef([90, 90])
 
-  const send = useCallback(
+  const press = useCallback(
     (dir) => {
-      const [x, y] = DIR[dir]
-      sendOnce(x, y)
+      xyRef.current = DIR[dir]
+      startSending(() => ({ x: xyRef.current[0], y: xyRef.current[1] }))
     },
-    [sendOnce]
+    [startSending]
   )
+
+  const release = useCallback(() => stopSending(90, 90), [stopSending])
 
   useEffect(() => {
     const down = (e) => {
-      if (KEY_MAP[e.key]) send(KEY_MAP[e.key])
+      if (KEY_MAP[e.key] && !e.repeat) press(KEY_MAP[e.key])
     }
     const up = (e) => {
-      if (KEY_MAP[e.key]) send('stop')
+      if (KEY_MAP[e.key]) release()
     }
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
@@ -45,15 +43,15 @@ export function DPad({ getConnection }) {
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
     }
-  }, [send])
+  }, [press, release])
 
-  const btn = (dir, label, className = '') => (
+  const btn = (dir, label) => (
     <button
       key={dir}
-      onPointerDown={() => send(dir)}
-      onPointerUp={() => send('stop')}
-      onPointerLeave={() => send('stop')}
-      className={`flex items-center justify-center bg-gray-700 active:bg-blue-600 rounded-xl select-none touch-none text-xl font-bold text-white ${className}`}
+      onPointerDown={() => press(dir)}
+      onPointerUp={release}
+      onPointerLeave={release}
+      className="flex items-center justify-center bg-gray-700 active:bg-blue-600 rounded-xl select-none touch-none text-xl font-bold text-white"
     >
       {label}
     </button>
@@ -65,23 +63,22 @@ export function DPad({ getConnection }) {
         className="grid gap-2"
         style={{ gridTemplateColumns: 'repeat(3, 80px)', gridTemplateRows: 'repeat(3, 80px)' }}
       >
-        {btn('upleft', '↖')}
+        <div />
         {btn('up', '↑')}
-        {btn('upright', '↗')}
-        {btn('left', '←')}
+        <div />
 
-        {/* Horn */}
+        {btn('left', '←')}
         <button
-          onPointerDown={() => sendOnce(90, 90)}
+          onPointerDown={release}
           className="flex items-center justify-center bg-yellow-500 active:bg-yellow-300 rounded-xl select-none touch-none text-2xl"
         >
           📯
         </button>
-
         {btn('right', '→')}
-        {btn('downleft', '↙')}
+
+        <div />
         {btn('down', '↓')}
-        {btn('downright', '↘')}
+        <div />
       </div>
       <p className="text-xs text-gray-500">Arrow keys work on desktop. Hold to move.</p>
     </div>

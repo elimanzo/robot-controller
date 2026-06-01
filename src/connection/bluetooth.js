@@ -12,7 +12,7 @@ const BOARD_CONFIG = {
   calliope: { service: MICROBIT_SERVICE, char: MICROBIT_TX_CHAR },
 }
 
-export async function connectBluetooth(board) {
+export async function connectBluetooth(board, onDisconnect) {
   const config = BOARD_CONFIG[board]
   if (!config) throw new Error(`Unknown board: ${board}`)
 
@@ -24,15 +24,16 @@ export async function connectBluetooth(board) {
   const service = await server.getPrimaryService(config.service)
   const characteristic = await service.getCharacteristic(config.char)
 
-  const encoder = new TextEncoder()
+  device.addEventListener('gattserverdisconnected', onDisconnect)
 
   return {
     type: 'bluetooth',
-    async write(text) {
-      const data = encoder.encode(text)
-      await characteristic.writeValue(data)
+    async write(data) {
+      if (!server.connected) return
+      await characteristic.writeValueWithoutResponse(data)
     },
     async disconnect() {
+      device.removeEventListener('gattserverdisconnected', onDisconnect)
       device.gatt.disconnect()
     },
   }

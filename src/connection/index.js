@@ -2,17 +2,17 @@ import { connectSerial } from './serial'
 import { connectBluetooth } from './bluetooth'
 
 // Returns a unified { write(str), disconnect() } interface regardless of transport.
-export async function createConnection({ transport, board }) {
+export async function createConnection({ transport, board, onDisconnect }) {
   if (transport === 'serial') {
     const conn = await connectSerial()
     return {
-      write: (text) => conn.writer.write(text),
+      write: (data) => conn.writer.write(data),
       disconnect: conn.disconnect,
     }
   }
 
   if (transport === 'bluetooth') {
-    const conn = await connectBluetooth(board)
+    const conn = await connectBluetooth(board, onDisconnect ?? (() => {}))
     return {
       write: conn.write,
       disconnect: conn.disconnect,
@@ -23,7 +23,5 @@ export async function createConnection({ transport, board }) {
 }
 
 export function buildCommand(x, y) {
-  const fx = String(Math.round(x)).padStart(3, '0')
-  const fy = String(Math.round(y)).padStart(3, '0')
-  return `X:${fx},Y:${fy}\n`
+  return new Uint8Array([Math.round(x), Math.round(y)])
 }
